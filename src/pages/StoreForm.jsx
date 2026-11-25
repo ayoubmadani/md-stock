@@ -45,7 +45,7 @@ function LogoPreview({ f, label, hint }) {
 
 // onboarding: أول متجر لحساب جديد — بعد الإنشاء إلى الرئيسية
 export default function StoreForm({ onboarding = false }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { id } = useParams();
   const isNew = onboarding || !id;
   const nav = useNavigate();
@@ -54,6 +54,8 @@ export default function StoreForm({ onboarding = false }) {
   const [subdomain, setSubdomain] = useState('');
   const [wilayas, setWilayas] = useState([]);
   const [divisions, setDivisions] = useState([]); // الجزائر: 58 أو 69 ولاية
+  const [niches, setNiches] = useState([]); // مجال المتجر (ملابس، إلكترونيات…)
+  useEffect(() => { api.get('/niches').then(({ data }) => setNiches(data?.data ?? (Array.isArray(data) ? data : []))).catch(() => {}); }, []);
   const [saving, setSaving] = useState(false);
   const set = (k) => (v) => setF((s) => ({ ...s, [k]: v?.target ? (v.target.type === 'checkbox' ? v.target.checked : v.target.value) : v }));
 
@@ -119,6 +121,13 @@ export default function StoreForm({ onboarding = false }) {
           <label className={label}>{t('stores.name')}</label>
           <input value={f.name} onChange={set('name')} className={input} autoFocus={isNew} />
           {!isNew && subdomain && <p className="text-[11px] text-gray-400" dir="ltr" style={{ textAlign: 'start' }}>{subdomain}.mdstore.top</p>}
+        </div>
+        <div className="space-y-1.5">
+          <label className={label}>{t('stores.niche')}</label>
+          <select value={f.nicheId} onChange={set('nicheId')} className={input}>
+            <option value="">🏪 {t('stores.no_niche')}</option>
+            {niches.map((n) => <option key={n.id} value={n.id}>{n.icon} {i18n.language === 'fr' ? n.name_fr : i18n.language === 'en' ? n.name_en : n.name_ar}</option>)}
+          </select>
         </div>
         <Toggle checked={f.showStoreName} onChange={set('showStoreName')}>{t('stores.show_name')}</Toggle>
         {f.showStoreName && <Toggle checked={f.nameBeforeLogo} onChange={set('nameBeforeLogo')}>{t('stores.name_before_logo')}</Toggle>}

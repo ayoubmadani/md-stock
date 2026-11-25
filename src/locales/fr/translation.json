@@ -684,6 +684,8 @@
     "address": "Adresse",
     "selling": "Vente",
     "language": "Langue",
+    "niche": "Domaine de la boutique",
+    "no_niche": "Sans domaine précis",
     "currency": "Devise",
     "lang_ar": "Arabe",
     "lang_fr": "Français",

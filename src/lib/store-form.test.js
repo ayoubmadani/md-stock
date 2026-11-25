@@ -82,3 +82,14 @@ describe('Algeria division (58 / 69 wilayas)', () => {
     expect(storeToForm({ country: 'DZ', division: '69' }).division).toBe('69');
   });
 });
+
+describe('مجال المتجر', () => {
+  it('يُرسل nicheId إذا اختير، ولا يُرسل إذا كان فارغاً', () => {
+    expect(storePayload({ ...EMPTY_STORE, name: 'a', nicheId: 'n1' }, { subdomain: 's', isNew: true }).store.nicheId).toBe('n1');
+    expect('nicheId' in storePayload({ ...EMPTY_STORE, name: 'a' }, { subdomain: 's', isNew: true }).store).toBe(false);
+  });
+  it('يُقرأ من المتجر عند التعديل', () => {
+    expect(storeToForm({ name: 'x', niche: { id: 'n2' } }).nicheId).toBe('n2');
+    expect(storeToForm({ name: 'x' }).nicheId).toBe('');
+  });
+});

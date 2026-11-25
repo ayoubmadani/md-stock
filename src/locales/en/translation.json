@@ -684,6 +684,8 @@
     "address": "Address",
     "selling": "Selling",
     "language": "Store language",
+    "niche": "Store niche",
+    "no_niche": "No specific niche",
     "currency": "Currency",
     "lang_ar": "Arabic",
     "lang_fr": "French",
