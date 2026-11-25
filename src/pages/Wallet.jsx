@@ -102,17 +102,16 @@ function BinanceTopUp({ config, via, onPaid }) {
         {via === 'pay' && config.uid && <CopyRow label="UID" value={config.uid} />}
       </div>
       <p className="text-[11px] text-gray-500 leading-relaxed">{via === 'bsc' ? t('wallet.binance.bsc_note') : t('wallet.binance.scan_or_uid')}</p>
-      {/* تطبيق Binance مباشرة (لا تبويب جديد — الهاتف لا يفتح التطبيقات من تبويب جديد) */}
-      {/* BSC: لا يمكن فتح صفحة السحب مباشرة (التطبيق يرفض الرابط) — ننسخ العنوان أولاً ثم نفتح التطبيق */}
-      <button type="button" onClick={async () => {
-        if (via === 'bsc') {
-          try { await navigator.clipboard.writeText(bsc); toast.success(t('wallet.binance.address_copied')); } catch { /* */ }
-          setTimeout(() => openBinance('https://app.binance.com/'), 700);
-        } else openBinance(config.payLink);
-      }}
-        className="w-full flex items-center justify-center gap-1.5 py-3 rounded-xl bg-[#FCD535] text-gray-900 text-sm font-bold">
-        <ExternalLink className="w-4 h-4" />{via === 'bsc' ? t('wallet.binance.open_withdraw') : t('wallet.binance.open_binance')}
-      </button>
+      {/* BSC: لا رابط (Binance لا تفتح شاشة السحب من رابط خارجي) — التاجر يمسح الرمز من شاشة السحب */}
+      {via === 'bsc' ? (
+        <p className="text-xs font-semibold text-gray-700 dark:text-zinc-300 bg-[#FCD535]/15 border border-[#FCD535]/40 rounded-xl px-3 py-2.5 leading-relaxed">{t('wallet.binance.scan_steps')}</p>
+      ) : (
+        // Binance Pay: تطبيق Binance مباشرة (لا تبويب جديد — الهاتف لا يفتح التطبيقات من تبويب جديد)
+        <button type="button" onClick={() => openBinance(config.payLink)}
+          className="w-full flex items-center justify-center gap-1.5 py-3 rounded-xl bg-[#FCD535] text-gray-900 text-sm font-bold">
+          <ExternalLink className="w-4 h-4" />{t('wallet.binance.open_binance')}
+        </button>
+      )}
       <div className="space-y-1.5">
         <label className="text-xs font-semibold text-gray-500">{t('wallet.binance.txid')}</label>
         <input dir="ltr" value={code} onChange={(e) => setCode(e.target.value)} placeholder={via === 'bsc' ? t('wallet.binance.txid_placeholder_bsc') : t('wallet.binance.txid_placeholder')} className={input} />
