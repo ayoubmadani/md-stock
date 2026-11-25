@@ -531,7 +531,8 @@
       "bsc_network": "Réseau",
       "bsc_coin": "Crypto",
       "pay_method": "Méthode",
-      "open_withdraw": "Retirer des USDT depuis Binance"
+      "open_withdraw": "Copier l’adresse et ouvrir Binance",
+      "address_copied": "Adresse copiée — dans Binance : Wallet → Withdraw → USDT, collez-la et choisissez BSC"
     },
     "type": {
       "plan_subscription": "Abonnement au plan",
