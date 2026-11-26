@@ -1,4 +1,5 @@
 // «المزيد» على الهاتف: بقية الأقسام حسب صلاحيات العضو
+import useConfirmationEnabled from '../lib/useConfirmationEnabled';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -82,8 +83,10 @@ function PushCard() {
 
 export default function MorePage() {
   const { t } = useTranslation();
-  const { can, isOwner, stores, logout, accounts, currentAccountId } = useAuth();
+  const { can, isOwner, stores, logout, accounts, currentAccountId, token } = useAuth();
   const me = accounts.find((a) => a.id === currentAccountId);
+  // شركات التأكيد تجريبية: تظهر للأدمن وللحسابات التجريبية فقط (يقرره الـ API)
+  const confirmationOn = useConfirmationEnabled(token);
   const owner = stores.some((s) => s.role === 'owner');
   return (
     <div className="max-w-xl mx-auto space-y-3">
@@ -99,7 +102,7 @@ export default function MorePage() {
     </Link>
     {can('order.view') && <PushCard />}
     <div className="rounded-2xl bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800/80 divide-y divide-gray-100 dark:divide-zinc-800">
-      {MORE.filter((m) => navVisible(m, { can, isOwner, ownsAnyStore: owner })).map((m) => (
+      {MORE.filter((m) => (m.key !== 'confirmation' || confirmationOn) && navVisible(m, { can, isOwner, ownsAnyStore: owner })).map((m) => (
         <Link key={m.to} to={m.to} className="flex items-center gap-3 px-4 py-3.5">
           <m.icon className="w-5 h-5 text-gray-400" />
           <span className="flex-1 font-semibold text-sm">{t(`nav.${m.key}`)}</span>

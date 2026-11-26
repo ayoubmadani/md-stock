@@ -1,4 +1,5 @@
 // صفحة طلب واحد: الزبون (اتصال/واتساب/نسخ)، العنوان، المنتجات، المبالغ، والحالة
+import useConfirmationEnabled from '../lib/useConfirmationEnabled';
 import { externalParts, isExternalLine } from '../lib/external-line';
 import { groupOfferItems } from '../lib/offer-groups';
 import { SourceBadge } from '../components/SourceBadge';
@@ -88,7 +89,8 @@ export default function OrderDetail() {
   const { t, i18n } = useTranslation();
   const { id } = useParams();
   const navigate = useNavigate();
-  const { can, storeId } = useAuth();
+  const { can, storeId, token } = useAuth();
+  const confirmationOn = useConfirmationEnabled(token); // شركات التأكيد تجريبية
   const [pickingClient, setPickingClient] = useState(false);
   const [order, setOrder] = useState(null);
   const [action, setAction] = useState(null); // 'confirm' | 'ship'
@@ -139,7 +141,7 @@ export default function OrderDetail() {
   const pos = order.platform === 'pos';
   // طلب مخفي (حصة الخطة): لا يُعدَّل ولا يُرسل ولا يُشحن ولا تتغير حالته حتى يُكشف
   const locked = !!order.customerHidden;
-  const canSend = can('order.manage') && !locked && queue && !order.confirmationCompanyId && !order.isDigital && !pos;
+  const canSend = confirmationOn && can('order.manage') && !locked && queue && !order.confirmationCompanyId && !order.isDigital && !pos;
   const canRecall = can('order.manage') && order.confirmationCompanyId && (queue || order.status === 'cancelled');
   const canShip = can('order.manage') && !locked && !pos && order.status === 'confirmed' && !order.shippingTrackingId && !order.isDigital && !nextActions(order).some((a) => a.action === 'ship');
   // تعديل بيع المحل يفتح صفحة البيع: يحتاج «البيع في المحل»
@@ -273,8 +275,11 @@ export default function OrderDetail() {
 
       {/* إجراءات */}
       {(canEdit || canSend || canRecall || canShip) && (
-        <div className="grid grid-cols-2 gap-2">
-          {canEdit && <Link to={order.platform === 'pos' ? `/pos/${order.id}` : `/orders/${order.id}/edit`} className={`${actionBtn} bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800`}><Pencil className="w-4 h-4" />{t('orders.actions.edit')}</Link>}
+        // مثبّت تحت الشريط العلوي، بخلفية الشاشة نفسها (يبقى ظاهراً عند التمرير). الحشو 10px يفصله عن الشريط،
+        // و-mx بنفس القدر يجعل الأزرار بعرض البطاقات تماماً.
+        // زر وحيد في آخر سطر (عدد فردي) يأخذ العرض كاملاً — لا فراغ بجانبه
+        <div className="sticky top-[3.5rem] z-20 -mx-[10px] p-[10px] bg-gray-50 dark:bg-zinc-950 border-0 grid grid-cols-2 gap-2 [&>*:last-child:nth-child(odd)]:col-span-2">
+          {canEdit && <Link to={order.platform === 'pos' ? `/pos/${order.id}` : `/orders/${order.id}/edit`} className={`${actionBtn} bg-indigo-600 hover:bg-indigo-700 text-white border-0`}><Pencil className="w-4 h-4" />{t('orders.actions.edit')}</Link>}
           {canSend && <button type="button" onClick={() => setAction('confirm')} className={`${actionBtn} bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400`}><PhoneCall className="w-4 h-4" />{t('orders.actions.send_confirm')}</button>}
           {canRecall && <button type="button" disabled={recalling} onClick={recall} className={`${actionBtn} bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400 disabled:opacity-60`}>{recalling ? <Loader2 className="w-4 h-4 animate-spin" /> : <Undo2 className="w-4 h-4" />}{t('orders.actions.recall')}</button>}
           {canShip && <button type="button" onClick={() => setAction('ship')} className={`${actionBtn} bg-cyan-50 dark:bg-cyan-500/10 text-cyan-600 dark:text-cyan-400`}><Truck className="w-4 h-4" />{t('orders.actions.ship')}</button>}

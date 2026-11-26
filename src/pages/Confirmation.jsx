@@ -1,6 +1,7 @@
 // شركات التأكيد: المحفوظة (إحصائيات + حساب التوصيل + حذف)، الإرسال التلقائي، والبحث في الدليل بالاسم والولاية
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
+import useConfirmationEnabled from '../lib/useConfirmationEnabled';
 import { useTranslation } from 'react-i18next';
 import { BookmarkPlus, Loader2, MapPin, Phone, PhoneCall, Search, Trash2, X, Zap } from 'lucide-react';
 import { toast } from 'sonner';
@@ -65,7 +66,7 @@ function AccountSheet({ company, accounts, onClose, onPick, busy }) {
   );
 }
 
-export default function ConfirmationPage() {
+function ConfirmationPageInner() {
   const { t } = useTranslation();
   const { storeId } = useAuth();
   const [tab, setTab] = useState('saved');
@@ -235,4 +236,13 @@ export default function ConfirmationPage() {
       {picker && <AccountSheet company={picker} accounts={accounts} busy={busy === picker.id} onClose={() => setPicker(null)} onPick={(id) => saveWith(picker, id)} />}
     </div>
   );
+}
+
+// شركات التأكيد تجريبية: الصفحة للأدمن وللحسابات التجريبية فقط (يقرره الـ API) — غيرهم يُحوَّل للطلبات
+export default function ConfirmationPage() {
+  const { token } = useAuth();
+  const enabled = useConfirmationEnabled(token);
+  if (enabled === null) return null;
+  if (!enabled) return <Navigate to="/orders" replace />;
+  return <ConfirmationPageInner />;
 }
