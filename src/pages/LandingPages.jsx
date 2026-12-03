@@ -35,7 +35,7 @@ function PageSheet({ page, storeId, products, onClose, onChanged, onRegenerate }
     try { await fn(); if (ok) toast.success(ok); onChanged(); if (close) onClose(); } catch (e) { toast.error(errorMessage(e, t('inventory.error'))); } finally { setBusy(null); }
   };
   const linked = (domains ?? []).find((d) => d.scope === 'landing_page' && d.builderPageId === page.id);
-  const free = (domains ?? []).filter((d) => d.scope === 'store');
+  const free = (domains ?? []).filter((d) => d.scope === 'store' && !d.isCanonical); // الرئيسي لا يُربط بصفحة
   const url = pageUrl(page);
   const action = 'w-full flex items-center gap-3 p-3 rounded-xl bg-gray-50 dark:bg-zinc-800/60 text-sm font-semibold disabled:opacity-50';
 

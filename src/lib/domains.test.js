@@ -82,4 +82,8 @@ describe('product domains', () => {
     expect(productDomains(list, 'P1')).toEqual({ linked: list[4], free: [list[0], list[1]] });
     expect(productDomains(list, 'P3').linked).toBeNull();
   });
+  it('the primary domain (the one Google indexes) is never offered', () => {
+    const withPrimary = list.map((d) => (d.id === 'free' ? { ...d, isCanonical: true } : d));
+    expect(productDomains(withPrimary, 'P1').free.map((d) => d.id)).toEqual(['sub']);
+  });
 });

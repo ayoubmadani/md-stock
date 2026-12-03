@@ -28,7 +28,8 @@ export function filterDomains(list, q, pages = []) {
 export function productDomains(list, productId) {
   return {
     linked: list.find((d) => d.scope === 'product' && d.productId === productId) ?? null,
-    free: list.filter((d) => d.scope === 'store' && !d.splitTestId),
+    // الدومين الرئيسي (isCanonical — يفهرسه جوجل) لا يُربط بمنتج أو صفحة
+    free: list.filter((d) => d.scope === 'store' && !d.splitTestId && !d.isCanonical),
   };
 }
 

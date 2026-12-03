@@ -99,7 +99,7 @@ function DomainRow({ d, page, busy, onCheck, onLink, onUnlink, onRemove }) {
               {copied ? <Check className="w-4 h-4 text-emerald-500" /> : <Copy className="w-4 h-4 text-gray-400" />}{copied ? t('domains.copied', 'تم النسخ') : t('domains.copy')}
             </button>
             {d.scope === 'store'
-              ? <button type="button" role="menuitem" disabled={busy} onClick={run(onLink)} className={item}><Link2 className="w-4 h-4 text-gray-400" />{t('domains.link_menu')}</button>
+              ? !d.isCanonical && <button type="button" role="menuitem" disabled={busy} onClick={run(onLink)} className={item}><Link2 className="w-4 h-4 text-gray-400" />{t('domains.link_menu')}</button>
               : <button type="button" role="menuitem" disabled={busy} onClick={run(onUnlink)} className={item}><Unlink className="w-4 h-4 text-gray-400" />{t('domains.unlink_menu')}</button>}
             {pending && <button type="button" role="menuitem" disabled={busy} onClick={run(onCheck)} className={item}><RefreshCw className="w-4 h-4 text-gray-400" />{t('domains.check_menu')}</button>}
             <div className="my-1 border-t border-gray-100 dark:border-zinc-800" />
