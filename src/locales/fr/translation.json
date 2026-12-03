@@ -424,6 +424,10 @@
     "deleted": "Catégorie supprimée"
   },
   "domains": {
+    "primary_title": "Domaine principal",
+    "primary_change": "Changer",
+    "primary_desc": "Votre boutique s'ouvre sur tous ses domaines, mais Google n'en indexe qu'un seul, le principal, pour éviter le contenu dupliqué. Le domaine principal ne peut pas être lié à une page d'atterrissage ou à un produit.",
+    "primary_changed": "Domaine principal modifié",
     "add": "Ajouter",
     "invalid": "Saisissez un domaine valide comme example.com",
     "added": "Domaine ajouté — ajoutez l’enregistrement DNS puis « Vérifier »",

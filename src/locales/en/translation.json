@@ -424,6 +424,10 @@
     "deleted": "Category deleted"
   },
   "domains": {
+    "primary_title": "Primary domain",
+    "primary_change": "Change",
+    "primary_desc": "Your store opens on all its domains, but Google indexes only one — the primary — so your store isn't seen as duplicated. The primary domain can't be linked to a landing page or a product.",
+    "primary_changed": "Primary domain changed",
     "add": "Add",
     "invalid": "Enter a valid domain like example.com",
     "added": "Domain added — add the DNS record, then tap “Check”",

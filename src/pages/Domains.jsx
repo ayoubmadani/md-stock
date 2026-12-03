@@ -1,7 +1,7 @@
 // الدومين: معلومات الربط في الأعلى، ثم تبويبات (روابط المتجر / المخصصة / صفحات الهبوط) بأزرار تحقق، ربط، فسخ، حذف
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, Copy, Search, Wrench, ExternalLink, Globe, LayoutTemplate, Link2, Loader2, MoreHorizontal, Package, Plus, RefreshCw, Trash2, Unlink, X } from 'lucide-react';
+import { Check, Copy, Search, Wrench, ExternalLink, Globe, LayoutTemplate, Link2, Loader2, MoreHorizontal, Package, Plus, RefreshCw, Star, Trash2, Unlink, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { api, errorMessage } from '../lib/api';
@@ -138,6 +138,24 @@ export default function DomainsPage() {
     api.get(`/builder-pages/store/${storeId}`).then((r) => setPages(Array.isArray(r.data) ? r.data : r.data?.data ?? [])).catch(() => setPages([]));
   }, [storeId]);
   useEffect(() => { load(); }, [load]);
+  // القائمة من الـ API فيها isCanonical (الدومين الرئيسي) — تُعاد بعد كل تغيير لأن الرئيسي قد يتغيّر معه
+  const refresh = () => api.get(`/domain/store/${storeId}`).then((r) => setDomains(r.data || [])).catch(() => {});
+
+  // الدومين الرئيسي (يفهرسه جوجل) — يظهر في صندوقه وحده، لا في القائمة
+  const [primarySheet, setPrimarySheet] = useState(false);
+  const makePrimary = async (d) => {
+    setBusy(d.id);
+    try {
+      const { data } = await api.patch('/domain/primary', { storeId, domainId: d.id });
+      if (Array.isArray(data)) setDomains(data); else refresh();
+      setPrimarySheet(false);
+      toast.success(t('domains.primary_changed'));
+    } catch (err) {
+      toast.error(errorMessage(err, t('inventory.error')));
+    } finally {
+      setBusy(null);
+    }
+  };
 
   const full = limit != null && (domains?.length || 0) >= limit;
 
@@ -161,6 +179,7 @@ export default function DomainsPage() {
       setTab(target ? 'pages' : data.domain.endsWith('.mdstore.top') ? 'store' : 'custom');
       setToPage(false);
       toast.success(t('domains.added'));
+      refresh();
     } catch (err) {
       toast.error(errorMessage(err, t('inventory.error')));
     } finally {
@@ -172,7 +191,7 @@ export default function DomainsPage() {
     setBusy(d.id);
     try {
       const { data } = await api.patch(`/domain/sync/${d.id}`, {});
-      if (data?.isActive) { setDomains((l) => l.map((x) => (x.id === d.id ? { ...x, isActive: true } : x))); toast.success(t('domains.active')); }
+      if (data?.isActive) { setDomains((l) => l.map((x) => (x.id === d.id ? { ...x, isActive: true } : x))); toast.success(t('domains.active')); refresh(); }
       else toast.warning(t('domains.not_yet'));
     } catch (err) {
       toast.error(errorMessage(err, t('inventory.error')));
@@ -187,6 +206,7 @@ export default function DomainsPage() {
     try {
       await api.post(`/domain/delete/${d.id}`, { storeId });
       setDomains((l) => l.filter((x) => x.id !== d.id));
+      refresh();
     } catch (err) {
       toast.error(errorMessage(err, t('inventory.error')));
     } finally {
@@ -203,6 +223,7 @@ export default function DomainsPage() {
       setLinking(null);
       setTab('pages');
       toast.success(t('domains.linked'));
+      refresh();
     } catch (err) {
       toast.error(errorMessage(err, t('inventory.error')));
     } finally {
@@ -216,6 +237,7 @@ export default function DomainsPage() {
       await api.patch(`/domain/${d.id}/unassign-page`, { storeId });
       setDomains((l) => l.map((x) => (x.id === d.id ? { ...x, scope: 'store', builderPageId: null, splitTestId: null, productId: null } : x)));
       toast.success(t('domains.unlinked'));
+      refresh();
     } catch (err) {
       toast.error(errorMessage(err, t('inventory.error')));
     } finally {
@@ -224,7 +246,9 @@ export default function DomainsPage() {
   };
 
   if (!domains) return <div className="flex justify-center py-16"><Loader2 className="w-6 h-6 animate-spin text-gray-400" /></div>;
-  const groups = groupDomains(filterDomains(domains, q, pages));
+  const primary = domains.find((d) => d.isCanonical);
+  const primaryChoices = domains.filter((d) => d.isActive && !d.splitTestId && (d.scope || 'store') === 'store');
+  const groups = groupDomains(filterDomains(domains.filter((d) => !d.isCanonical), q, pages));
   const shown = groups[tab];
 
   return (
@@ -240,6 +264,20 @@ export default function DomainsPage() {
         <p className="flex-1 font-bold text-sm">{t('domains.connect_title')}</p>
         <button type="button" onClick={() => setInfo(true)} className="shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold text-indigo-600 dark:text-indigo-300 bg-indigo-100/70 dark:bg-indigo-500/15">{t('domains.show_info')}</button>
       </div>
+
+      {/* الدومين الرئيسي: الذي يظهر في جوجل — «تغيير» يفتح نافذة الاختيار مع الشرح */}
+      {primary && (
+        <div className={`${box} border-amber-200 dark:border-amber-500/30 bg-gradient-to-b from-amber-50/70 dark:from-amber-500/10 px-3 py-2.5 flex items-center gap-3`}>
+          <span className="w-8 h-8 rounded-lg bg-amber-100 dark:bg-amber-500/20 text-amber-500 flex items-center justify-center shrink-0"><Star className="w-4 h-4 fill-current" /></span>
+          <div className="flex-1 min-w-0">
+            <p className="font-bold text-sm">{t('domains.primary_title')}</p>
+            <a href={`https://${primary.domain}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-xs font-mono font-bold text-amber-700 dark:text-amber-400 min-w-0">
+              <bdi dir="ltr" className="truncate">{primary.domain}</bdi><ExternalLink className="w-3 h-3 shrink-0" />
+            </a>
+          </div>
+          <button type="button" onClick={() => setPrimarySheet(true)} className="shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold text-amber-700 dark:text-amber-300 bg-amber-100/70 dark:bg-amber-500/15">{t('domains.primary_change')}</button>
+        </div>
+      )}
 
       {/* تبويبات القائمة */}
       <div className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-gray-100 dark:bg-zinc-900">
@@ -290,6 +328,30 @@ export default function DomainsPage() {
               {DNS_RECORD.map(([k, v]) => <CopyRow key={k} label={t(`domains.field_${k}`)} value={v} />)}
             </div>
             <p className="text-[11px] text-gray-400">{t('domains.dns_note')}</p>
+          </div>
+        </div>
+      )}
+      {primarySheet && (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-sm sm:p-4" onClick={(e) => e.target === e.currentTarget && setPrimarySheet(false)}>
+          <div className="bg-white dark:bg-zinc-900 rounded-t-3xl sm:rounded-2xl w-full sm:max-w-md max-h-[80dvh] flex flex-col pb-[max(1rem,env(safe-area-inset-bottom))]">
+            <div className="flex items-start gap-3 p-4 border-b border-gray-100 dark:border-zinc-800">
+              <span className="w-9 h-9 rounded-xl bg-amber-100 dark:bg-amber-500/20 text-amber-500 flex items-center justify-center shrink-0"><Star className="w-5 h-5 fill-current" /></span>
+              <div className="flex-1">
+                <p className="font-bold">{t('domains.primary_title')}</p>
+                <p className="text-xs text-gray-500 dark:text-zinc-400 mt-0.5 leading-relaxed">{t('domains.primary_desc')}</p>
+              </div>
+              <button type="button" onClick={() => setPrimarySheet(false)} className="p-1.5 rounded-lg text-gray-400"><X className="w-5 h-5" /></button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-3 space-y-1.5">
+              {primaryChoices.map((d) => (
+                <button key={d.id} type="button" disabled={!!busy || d.isCanonical} onClick={() => makePrimary(d)}
+                  className={`w-full flex items-center gap-3 p-3 rounded-xl text-start text-sm font-semibold border ${d.isCanonical ? 'border-amber-300 dark:border-amber-500/40 bg-amber-50 dark:bg-amber-500/10' : 'border-transparent bg-gray-50 dark:bg-zinc-800/60'}`}>
+                  <Globe className="w-4 h-4 text-gray-400 shrink-0" />
+                  <bdi dir="ltr" className="flex-1 truncate font-mono">{d.domain}</bdi>
+                  {busy === d.id ? <Loader2 className="w-4 h-4 animate-spin text-amber-500 shrink-0" /> : d.isCanonical && <Star className="w-4 h-4 text-amber-500 fill-current shrink-0" />}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       )}
